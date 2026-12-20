@@ -192,7 +192,9 @@ label{font-weight:700;font-size:14px;display:grid;gap:6px}
 .potm small{display:block;font-size:9.5px;font-weight:700;color:var(--ink);opacity:.8;line-height:1;text-transform:none}
 .fx{position:relative;width:22px;height:20px}.fx i{position:absolute;left:0;width:22px;height:9px;border-radius:50%;background:#c8102e;border:2px dashed #fff;box-sizing:border-box}
 .fx i:nth-child(1){bottom:0}.fx i:nth-child(2){bottom:5px;background:#1f6f8b}.fx i:nth-child(3){bottom:10px;background:#c9a24a}
-.sdv{font-weight:900;font-size:12px}.sdv.pos{color:#7ee2a8}.sdv.neg{color:#ff8fa0}.sdv.cx.pos{color:#0b6b3a}.sdv.cx.neg{color:#c8102e}.sdv.cx{font-size:14px}
+.sdv{font-weight:900;font-size:13px}.sdw{font-size:10px;opacity:.8}.linfo .sd{white-space:nowrap;overflow:visible}.sdv.pos{color:#7ee2a8}.sdv.neg{color:#ff8fa0}.sdv.cx.pos{color:#0b6b3a}.sdv.cx.neg{color:#c8102e}.sdv.cx{font-size:14px}
+.chatm{position:relative;min-height:36px;padding:0 14px;border-radius:99px;background:var(--gold);color:#1a1300;font-size:13px;align-self:center}
+.chatm .nl{top:-8px;right:-8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);color:var(--cink);padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:9;max-width:90vw}
 </style>
 <section id="jogo" class="hide">
@@ -512,10 +514,11 @@ function renderChat(){
   box.innerHTML=msgs.length?msgs.map(m=>`<div class="msg ${m.uid===me.id?'eu':''}"><b>${avSpan(m.uid)}${esc(m.nome)}</b>${esc(m.txt)}</div>`).join(''):'<div class="msg sis">Nenhuma mensagem ainda. Diga oi pra turma!</div>';
   if(perto||box.dataset.f!=='1'){box.scrollTop=box.scrollHeight;box.dataset.f='1'}
 }
+const naoLidas=()=>msgs.filter(m=>m.at>lidas&&m.uid!==me.id).length;
 function contaNaoLidas(){
   const aberto=!$('chat').classList.contains('hide');const ult=msgs.length?msgs[msgs.length-1].at:0;
   if(aberto){lidas=ult;ls.set('bestia_lidas_'+code,String(ult))}
-  const n=msgs.filter(m=>m.at>lidas&&m.uid!==me.id).length,e=$('nlidas');e.textContent=n>9?'9+':n;e.classList.toggle('hide',!n);
+  const n=msgs.filter(m=>m.at>lidas&&m.uid!==me.id).length,e=$('nlidas');e.textContent=n>9?'9+':n;e.classList.toggle('hide',!n);const e2=$('nlM');if(e2){e2.textContent=n>9?'9+':n;e2.classList.toggle('hide',!n)}
 }
 function recebe(lista){
   const antes=msgs.length?msgs[msgs.length-1].at:Infinity;msgs=lista.slice(-60);renderChat();
@@ -663,9 +666,9 @@ function sugestao(h){
 
 /* ---------- caixa ---------- */
 function saldoHTML(id){
-  const r=resDe(id)/vAtual(),a=Math.abs(r),n=Number.isInteger(a)?String(a):a.toFixed(1).replace('.',',');
+  const r=resDe(id)/vAtual(),a=Math.abs(r),n=a.toLocaleString('pt-BR',{maximumFractionDigits:1});
   const t=r>0?`+${n}`:r<0?`−${n}`:'0';
-  return `<b class="sdv ${r>0?'pos':r<0?'neg':''}">${t} ficha${a===1?'':'s'}</b>`;
+  return `<b class="sdv ${r>0?'pos':r<0?'neg':''}">${t}</b> <small class="sdw">ficha${a===1?'':'s'}</small>`;
 }
 function linhasCaixa(){
   const v=vAtual(),ids=[...new Set([...(S.seats||[]).map(x=>x.id),...Object.keys(S.compras||{})])];
@@ -731,6 +734,7 @@ function renderCaixa(){
 function render(){
   if(!S)return;
   syncPrazo();checaCartas();checaVez();
+  $('bchat').classList.toggle('hide',S.fase!=='lobby');
   if(!$('caixa').classList.contains('hide'))renderCaixa();
   $('cod').textContent=local?'de treino':code;$('copiar').classList.toggle('hide',!!local);
   const souHost=S.host===me.id,sentado=idx(me.id)>=0;
@@ -766,10 +770,10 @@ function render(){
     const cartaMesa=jg?`<div class="nm ${ganhou===s.id?'ganha':''}" style="left:${50-19*sx}%;top:${50+16*cy}%">${carta(jg.c,'mini')}</div>`:'';
     const nv=S.vazas[s.id]||0;
     return cartaMesa+`<div class="lugar ${vez?'vez':''} ${st==='corre'||st==='multa'?'fora':''}" style="left:${Math.min(84,Math.max(16,50-42*sx))}%;top:${50+43*cy}%">
-      <div class="linfo"><b class="nm2">${S.dealer===i?'<span class="dl2" title="Deu as cartas">D</span>':''}${esc(s.name)}${s.id===me.id?' (você)':''}</b><span class="sd">${saldoHTML(s.id)}${costas?` · <span class="costas">${costas}</span>`:''}</span>
-      <div class="lt">${sel_}${st==='vai'?`<span class="sel esp">${nv} rodada${nv===1?'':'s'}</span>`:''}</div></div></div>`;
+      <div class="linfo"><b class="nm2">${S.dealer===i?'<span class="dl2" title="Deu as cartas">D</span>':''}${esc(s.name)}${s.id===me.id?' (você)':''}</b><span class="sd">${saldoHTML(s.id)}</span>
+      <div class="lt">${costas?`<span class="costas">${costas}</span>`:''}${sel_}${st==='vai'?`<span class="sel esp">${nv} rodada${nv===1?'':'s'}</span>`:''}</div></div></div>`;
   }).join('');
-  let centro=`<div class="meio"><div>Bisca<br><b>${NOME[S.trunfo]}</b></div><div>Ficha<br><b>${rs(1)}</b></div></div><div class="roda"><div class="tampo"></div><div class="potm"><span class="fx"><i></i><i></i><i></i></span><span><small>Pote</small>${fch(S.pote)}</span></div>${etqProposta()}<div class="vira">${carta(S.trunfoCard,'mini')}<span>Vira</span></div>${lugares}</div>`;
+  let centro=`<div class="meio"><div>Bisca<br><b>${NOME[S.trunfo]}</b></div><div>Ficha<br><b>${rs(1)}</b></div><button class="chatm" id="bchatM">Chat<span class="nl ${naoLidas()?"":"hide"}" id="nlM">${naoLidas()>9?"9+":naoLidas()}</span></button></div><div class="roda"><div class="tampo"></div><div class="potm"><span class="fx"><i></i><i></i><i></i></span><span><small>Pote</small>${fch(S.pote)}</span></div>${etqProposta()}<div class="vira">${carta(S.trunfoCard,'mini')}<span>Vira</span></div>${lugares}</div>`;
   /* fim da roda */
   let aviso='';
   if(S.fase==='decisao')aviso=(minha?'Você vai nesta mesa? <span class="tempo">'+restam()+'</span>s':`${esc(vezDe)} está decidindo… <span class="tempo">${restam()}</span>s`)+`<div class="barra"><i id="barra" style="width:${restam()/PRAZO*100}%"></i></div>`;
@@ -805,6 +809,7 @@ function render(){
   if(S.fase!=='lobby'&&!(S.saidas||{})[me.id]&&mao.length)H.insertAdjacentHTML('beforeend',`<label class="ajt"><input type="checkbox" id="ajudaChk" ${ajuda?'checked':''}> Ajuda nas jogadas (separa a carta e avisa multa)</label>`);
   if(precisoVotar())A.insertAdjacentHTML('beforeend',`<div class="aviso" style="width:100%"><small>${esc(S.proposta.nome)} propôs a ficha a ${brl(S.proposta.valor)}</small></div><button class="red" id="vSim">Aceito ${brl(S.proposta.valor)}</button><button id="vNao">Recuso</button>`);
   const on=(i,f)=>{const b=$(i);if(b)b.onclick=f};
+  on('bchatM',()=>$('bchat').click());
   on('bJoga',()=>{if(!busy&&escolha)jogar(escolha)});
   {const ck=$('ajudaChk');if(ck)ck.onchange=()=>{ajuda=ck.checked;ls.set('bestia_ajuda',ajuda?'1':'0');render()}}
   on('vSim',()=>votar(true));on('vNao',()=>votar(false));on('vCancela',cancelaProposta);
