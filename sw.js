@@ -1,6 +1,6 @@
 // Guarda os arquivos do app no celular pra ele abrir rápido.
 // A página principal sempre tenta buscar a versão nova primeiro.
-const CACHE = 'bestia-v16';
+const CACHE = 'bestia-v17';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'firebase-config.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 

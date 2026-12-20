@@ -50,7 +50,7 @@ label{font-weight:700;font-size:14px;display:grid;gap:6px}
   <div class="box">
     <div class="leque" id="leque"></div>
     <h1>Bestia</h1>
-    <p>De 3 a 8 amigos, cada um no seu celular. Cada um começa com 20 fichas.</p>
+    <p>De 3 a 8 amigos, cada um no seu celular. O saldo de cada um aparece na mesa, positivo ou negativo.</p>
     <label>Seu nome<input id="nome" maxlength="16" autocomplete="nickname" placeholder="Como vão te chamar no jogo"></label>
     <div class="rostos"><span>Seu rosto</span><div class="rlist" id="rlist"></div><label class="foto">Tirar foto<input type="file" id="fotoIn" accept="image/*" capture="user" hidden></label></div>
     <label>Seu WhatsApp (opcional, pro caixa te mandar a conta)<input id="tel" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-9999"></label>
@@ -192,6 +192,7 @@ label{font-weight:700;font-size:14px;display:grid;gap:6px}
 .potm small{display:block;font-size:9.5px;font-weight:700;color:var(--ink);opacity:.8;line-height:1;text-transform:none}
 .fx{position:relative;width:22px;height:20px}.fx i{position:absolute;left:0;width:22px;height:9px;border-radius:50%;background:#c8102e;border:2px dashed #fff;box-sizing:border-box}
 .fx i:nth-child(1){bottom:0}.fx i:nth-child(2){bottom:5px;background:#1f6f8b}.fx i:nth-child(3){bottom:10px;background:#c9a24a}
+.sdv{font-weight:900;font-size:12px}.sdv.pos{color:#7ee2a8}.sdv.neg{color:#ff8fa0}.sdv.cx.pos{color:#0b6b3a}.sdv.cx.neg{color:#c8102e}.sdv.cx{font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);color:var(--cink);padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:9;max-width:90vw}
 </style>
 <section id="jogo" class="hide">
@@ -241,7 +242,7 @@ const vAtual=()=>(S&&S.valor)||100;
 const rs=n=>brl((n||0)*vAtual());
 const leValor=t=>{const n=Math.round(parseFloat(String(t||'').replace(/\./g,'').replace(',','.'))*100);return n>0&&n<=1000000?n:null};
 function contas(T){T.valor=T.valor||100;T.compras=T.compras||{};T.pago=T.pago||{};T.base=T.base||{};T.acum=T.acum||{};T.ajuste=T.ajuste||0}
-function compra20(T,id,motivo){contas(T);T.placar[id]=(T.placar[id]||0)+PACOTE;T.compras[id]=(T.compras[id]||0)+PACOTE;T.pago[id]=(T.pago[id]||0)+PACOTE*T.valor;T.base[id]=(T.base[id]||0)+PACOTE*T.valor;log(T,`${nome(id)} comprou ${PACOTE} fichas do caixa${motivo?' ('+motivo+')':''}`)}
+function compra20(T,id,motivo){contas(T);T.placar[id]=(T.placar[id]||0)+PACOTE;T.compras[id]=(T.compras[id]||0)+PACOTE;T.pago[id]=(T.pago[id]||0)+PACOTE*T.valor;T.base[id]=(T.base[id]||0)+PACOTE*T.valor;if(motivo==='pediu')log(T,`${nome(id)} comprou ${PACOTE} fichas do caixa`)}
 function reabastece(T){for(const s of T.seats)while((T.placar[s.id]||0)<0)compra20(T,s.id,'ficou sem fichas')}
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
@@ -276,7 +277,7 @@ function darCartas(T){
     for(const id of Object.keys(T.placar)){T.acum[id]=(T.acum[id]||0)+T.placar[id]*v1-(T.base[id]||0);T.base[id]=T.placar[id]*v2}
     T.ajuste+=pote*(v2-v1);T.valor=v2;T.proposta=null;log(T,`Combinado: a ficha agora vale ${brl(v2)}`);
   }
-  for(const s of T.seats)if(T.placar[s.id]==null){T.placar[s.id]=INICIAL;T.compras[s.id]=INICIAL;T.pago[s.id]=INICIAL*T.valor;T.base[s.id]=INICIAL*T.valor;log(T,`${s.name} pegou ${INICIAL} fichas do caixa`)}
+  for(const s of T.seats)if(T.placar[s.id]==null){T.placar[s.id]=INICIAL;T.compras[s.id]=INICIAL;T.pago[s.id]=INICIAL*T.valor;T.base[s.id]=INICIAL*T.valor;0}
   const atrasadosAntes=T.atrasados||[];
   const carry=T.carry||0,sobra=T.sobra||0;T.carry=0;T.sobra=0;T.acumulado=carry>0;
   for(const s of T.seats)T.placar[s.id]-=ENTRADA;
@@ -661,6 +662,11 @@ function sugestao(h){
 }
 
 /* ---------- caixa ---------- */
+function saldoHTML(id){
+  const r=resDe(id)/vAtual(),a=Math.abs(r),n=Number.isInteger(a)?String(a):a.toFixed(1).replace('.',',');
+  const t=r>0?`+${n}`:r<0?`−${n}`:'0';
+  return `<b class="sdv ${r>0?'pos':r<0?'neg':''}">${t} ficha${a===1?'':'s'}</b>`;
+}
 function linhasCaixa(){
   const v=vAtual(),ids=[...new Set([...(S.seats||[]).map(x=>x.id),...Object.keys(S.compras||{})])];
   return ids.map(id=>{const c=(S.compras||{})[id]||0,t=(S.placar||{})[id]||0,pago=(S.pago||{})[id]??c*v,base=(S.base||{})[id]??c*v,acum=(S.acum||{})[id]||0;
@@ -697,17 +703,15 @@ function blocoParar(){
 function renderCaixa(){
   if(!S)return;const L=linhasCaixa(),tc=L.reduce((a,x)=>a+x.c,0),tp=L.reduce((a,x)=>a+x.pago,0),tm=L.reduce((a,x)=>a+x.t,0),pote=S.fase==='fim'?(S.carry||0)+(S.sobra||0):(S.pote||0),aj=S.ajuste||0;
   const podeProp=idx(me.id)>=0&&!S.proposta&&S.fase==='fim';
-  $('cxb').innerHTML=`<h3>Caixa da sala</h3><p>1 ficha = <b>${rs(1)}</b>. Cada um começa com ${INICIAL} fichas. Quando acabam as fichas, o jogo compra mais ${PACOTE} sozinho.</p>
-  <table><tr><th>Jogador</th><th>Comprou</th><th>Tem</th><th>Resultado</th></tr>${L.map(x=>`<tr><td>${esc(x.nome)}</td><td class="n">${x.c}<br><small>${brl(x.pago)}</small></td><td class="n">${x.t}<br><small>${rs(x.t)}</small></td><td class="n ${x.res>0?'pos':x.res<0?'neg':''}">${x.res>0?'+':''}${brl(x.res)}</td></tr>`).join('')}</table>
-  <div class="tot"><span>Fichas que saíram do caixa</span><b>${tc} · ${brl(tp)}</b></div>
-  <div class="tot"><span>Fichas com os jogadores</span><b>${tm}</b></div>
+  $('cxb').innerHTML=`<h3>Caixa da sala</h3><p>1 ficha = <b>${rs(1)}</b>. Na mesa, cada um vê o próprio saldo: positivo é lucro, negativo é prejuízo.</p>
+  <table><tr><th>Jogador</th><th>Saldo</th><th>Resultado</th></tr>${L.map(x=>`<tr><td>${esc(x.nome)}</td><td class="n">${saldoHTML(x.id).replace('sdv','sdv cx')}</td><td class="n ${x.res>0?'pos':x.res<0?'neg':''}">${x.res>0?'+':''}${brl(x.res)}</td></tr>`).join('')}</table>
   <div class="tot"><span>Fichas no pote da mesa</span><b>${pote} · ${rs(pote)}</b></div>
   ${aj?`<div class="tot"><span>Ajuste do pote na troca de valor</span><b>${brl(aj)}</b></div>`:''}
-  <p style="margin-top:10px">Resultado = quanto cada um ganhou ou perdeu em reais. Se o valor da ficha mudou no meio do jogo, o que cada um tinha até a troca conta no valor antigo.${pote?' As fichas do pote ficam no caixa até vocês combinarem o que fazer com elas.':''}</p>
+  <p style="margin-top:10px">Saldo em fichas e resultado em reais: positivo é lucro, negativo é prejuízo. Se o valor da ficha mudou no meio do jogo, o que cada um tinha até a troca conta no valor antigo.${pote?' As fichas do pote ficam no caixa até vocês combinarem o que fazer com elas.':''}</p>
   <h3 style="font-size:18px;margin-top:14px">Mudar o valor da ficha</h3>
   ${S.proposta?htmlProposta():podeProp?`<p>Proponha um valor novo. Ele só muda se todos aceitarem e vale a partir da próxima mesa.</p><div class="row" style="display:flex;gap:8px"><input id="novoValor" inputmode="decimal" placeholder="Ex.: 2,00" style="background:#fff;color:#111;border-color:#bdb08f"><button class="red" id="bPropor" style="flex:none">Propor</button></div>`:'<p>Dá pra propor um valor novo entre uma mesa e outra.</p>'}
   ${blocoPix()}${blocoSaidas()}${blocoDireto()}${blocoParar()}
-  <div class="acoes">${idx(me.id)>=0&&S.fase!=='lobby'&&!(S.saidas||{})[me.id]?`<button class="red" id="bCompra">Comprar ${PACOTE} fichas</button>`:''}<button id="bAcerto">Copiar acerto</button><button class="ghost" id="bFecha">Fechar</button></div>`;
+  <div class="acoes"><button id="bAcerto">Copiar acerto</button><button class="ghost" id="bFecha">Fechar</button></div>`;
   const onp=(i,f)=>{const b=$(i);if(b)b.onclick=f};
   onp('bPixSalva',()=>{const tipo=$('pxTipo').value,ch=chavePix(tipo,$('pxChave').value);if(!ch||ch.length<5)return toast('Digite a chave PIX');const T=clone(S);T.pix={tipo,chave:ch,nome:$('pxNome').value.trim().slice(0,40),cidade:$('pxCid').value.trim().slice(0,30)};log(T,'Chave PIX do caixa cadastrada');salvar(T);toast('Chave PIX salva');setTimeout(renderCaixa,60)});
   onp('bPixEdita',()=>{$('pxForm').classList.remove('hide');$('bPixEdita').classList.add('hide')});
@@ -762,7 +766,7 @@ function render(){
     const cartaMesa=jg?`<div class="nm ${ganhou===s.id?'ganha':''}" style="left:${50-19*sx}%;top:${50+16*cy}%">${carta(jg.c,'mini')}</div>`:'';
     const nv=S.vazas[s.id]||0;
     return cartaMesa+`<div class="lugar ${vez?'vez':''} ${st==='corre'||st==='multa'?'fora':''}" style="left:${Math.min(84,Math.max(16,50-42*sx))}%;top:${50+43*cy}%">
-      <div class="linfo"><b class="nm2">${S.dealer===i?'<span class="dl2" title="Deu as cartas">D</span>':''}${esc(s.name)}${s.id===me.id?' (você)':''}</b><span class="sd">${fch(S.placar[s.id])}${costas?` · <span class="costas">${costas}</span>`:''}</span>
+      <div class="linfo"><b class="nm2">${S.dealer===i?'<span class="dl2" title="Deu as cartas">D</span>':''}${esc(s.name)}${s.id===me.id?' (você)':''}</b><span class="sd">${saldoHTML(s.id)}${costas?` · <span class="costas">${costas}</span>`:''}</span>
       <div class="lt">${sel_}${st==='vai'?`<span class="sel esp">${nv} rodada${nv===1?'':'s'}</span>`:''}</div></div></div>`;
   }).join('');
   let centro=`<div class="meio"><div>Bisca<br><b>${NOME[S.trunfo]}</b></div><div>Ficha<br><b>${rs(1)}</b></div></div><div class="roda"><div class="tampo"></div><div class="potm"><span class="fx"><i></i><i></i><i></i></span><span><small>Pote</small>${fch(S.pote)}</span></div>${etqProposta()}<div class="vira">${carta(S.trunfoCard,'mini')}<span>Vira</span></div>${lugares}</div>`;
